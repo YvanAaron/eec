@@ -1,0 +1,32 @@
+services:
+  app:
+    build: .
+    environment:
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_DATABASE=${DB_DATABASE:-app_db}
+      - DB_USERNAME=${DB_USERNAME:-app_user}
+      - DB_PASSWORD=${DB_PASSWORD:-motdepassesecret}
+    depends_on:
+      db:
+        condition: service_healthy
+    # Pour Laravel, on lance les migrations au démarrage :
+    command: sh -c "php artisan migrate --force && php-fpm"
+
+  db:
+    image: mysql:8.0
+    environment:
+      - MYSQL_DATABASE=${DB_DATABASE:-app_db}
+      - MYSQL_USER=${DB_USERNAME:-app_user}
+      - MYSQL_PASSWORD=${DB_PASSWORD:-motdepassesecret}
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-rootsecret}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db_data:
